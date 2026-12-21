@@ -111,7 +111,7 @@ cd robust-x-ids
 python3.12 -m venv .venv
 source .venv/bin/activate        # fish: source .venv/bin/activate.fish
 
-pip install "torch==2.15.0" --index-url [https://download.pytorch.org/whl/cpu](https://download.pytorch.org/whl/cpu)
+pip install "torch==2.15.0" --index-url https://download.pytorch.org/whl/cpu
 pip install torch_geometric numpy pandas scikit-learn joblib shap lime fastapi uvicorn websockets
 
 uvicorn app:app --host 127.0.0.1 --port 8000
