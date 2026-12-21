@@ -1,0 +1,79 @@
+{
+  "model": "gcn",
+  "attack_mode": "black",
+  "target_explainer": "lime",
+  "epsilon": 1.5,
+  "n_samples": 20,
+  "thresholds": {
+    "shap": {
+      "delta_san": 12.8724,
+      "theta_j": 0.176
+    },
+    "lime": {
+      "delta_san": 9.59,
+      "theta_j": 0.6
+    }
+  },
+  "modifiable_features": [
+    "dur",
+    "sbytes",
+    "dbytes",
+    "sload",
+    "dload",
+    "dwin",
+    "smeansz",
+    "dmeansz",
+    "sjit",
+    "djit",
+    "sintpkt",
+    "dintpkt",
+    "tcprtt",
+    "synack",
+    "ackdat"
+  ],
+  "boosted_non_driver_features": [
+    "dur",
+    "sbytes",
+    "dbytes",
+    "sload",
+    "dload",
+    "dwin",
+    "smeansz",
+    "dmeansz",
+    "sjit",
+    "djit",
+    "sintpkt",
+    "dintpkt",
+    "tcprtt",
+    "synack",
+    "ackdat"
+  ],
+  "shap": {
+    "explainer": "SHAP",
+    "detection_preserved_rate": 1.0,
+    "clean_tamper_fpr": 0.1,
+    "adv_tamper_tpr": 0.3,
+    "clean_mean_dm": 8.3429,
+    "adv_mean_dm": 10.4047,
+    "sanitized_mean_dm": 9.2528,
+    "clean_mean_jaccard": 0.2871,
+    "adv_mean_jaccard": 0.3005,
+    "sanitized_mean_jaccard": 0.3336,
+    "sanitization_mean_latency_ms": 0.205,
+    "sanitization_max_latency_ms": 0.733
+  },
+  "lime": {
+    "explainer": "LIME",
+    "detection_preserved_rate": 1.0,
+    "clean_tamper_fpr": 0.15,
+    "adv_tamper_tpr": 0.05,
+    "clean_mean_dm": 8.3624,
+    "adv_mean_dm": 7.7308,
+    "sanitized_mean_dm": 7.4232,
+    "clean_mean_jaccard": 0.795,
+    "adv_mean_jaccard": 0.8026,
+    "sanitized_mean_jaccard": 0.85,
+    "sanitization_mean_latency_ms": 0.094,
+    "sanitization_max_latency_ms": 0.252
+  }
+}

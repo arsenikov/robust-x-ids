@@ -1,0 +1,41 @@
+{
+  "model": "gcn",
+  "baselines_path": "baselines/gcn_baselines.joblib",
+  "test_samples_path": "baselines/gcn_test_samples.joblib",
+  "shap_top_k": [
+    "ct_state_ttl",
+    "dttl",
+    "sttl",
+    "ct_dst_sport_ltm",
+    "sintpkt"
+  ],
+  "shap_calibration": {
+    "shrinkage": 0.00548239512298215,
+    "val_dm_median": 8.0708,
+    "val_dm_p95": 14.9303,
+    "val_dm_max": 20.3017,
+    "val_jaccard_median": 0.4286,
+    "val_jaccard_p05": 0.25,
+    "val_jaccard_min": 0.25,
+    "suggested_delta_san": 14.9303,
+    "suggested_theta_j": 0.25
+  },
+  "lime_top_k": [
+    "dttl",
+    "ct_state_ttl",
+    "sttl",
+    "state_eco",
+    "state_clo"
+  ],
+  "lime_calibration": {
+    "shrinkage": 0.2878531621624041,
+    "val_dm_median": 8.5648,
+    "val_dm_p95": 9.59,
+    "val_dm_max": 9.9943,
+    "val_jaccard_median": 1.0,
+    "val_jaccard_p05": 0.6667,
+    "val_jaccard_min": 0.25,
+    "suggested_delta_san": 9.59,
+    "suggested_theta_j": 0.667
+  }
+}

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+raw_data/
+processed/train_graphs.pt
+processed/val_graphs.pt
+processed/_tmp_flows.db
+reports/audit_log.db
+reports/audit_log.db-*
+.env

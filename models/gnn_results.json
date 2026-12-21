@@ -1,0 +1,82 @@
+{
+  "gcn": {
+    "checkpoint": "models/gcn_best.pt",
+    "threshold": 0.82,
+    "val": {
+      "threshold": 0.82,
+      "accuracy": 0.9697,
+      "precision": 0.8328,
+      "recall": 0.9566,
+      "macro_f1": 0.9364,
+      "roc_auc": 0.9911,
+      "confusion_matrix": [
+        [
+          24126,
+          704
+        ],
+        [
+          159,
+          3506
+        ]
+      ]
+    },
+    "test": {
+      "threshold": 0.82,
+      "accuracy": 0.986,
+      "precision": 0.8914,
+      "recall": 0.963,
+      "macro_f1": 0.959,
+      "roc_auc": 0.9966,
+      "confusion_matrix": [
+        [
+          23472,
+          279
+        ],
+        [
+          88,
+          2289
+        ]
+      ]
+    }
+  },
+  "gat": {
+    "checkpoint": "models/gat_best.pt",
+    "threshold": 0.86,
+    "val": {
+      "threshold": 0.86,
+      "accuracy": 0.9688,
+      "precision": 0.8307,
+      "recall": 0.9517,
+      "macro_f1": 0.9345,
+      "roc_auc": 0.9867,
+      "confusion_matrix": [
+        [
+          24119,
+          711
+        ],
+        [
+          177,
+          3488
+        ]
+      ]
+    },
+    "test": {
+      "threshold": 0.86,
+      "accuracy": 0.9851,
+      "precision": 0.8883,
+      "recall": 0.9567,
+      "macro_f1": 0.9565,
+      "roc_auc": 0.9966,
+      "confusion_matrix": [
+        [
+          23465,
+          286
+        ],
+        [
+          103,
+          2274
+        ]
+      ]
+    }
+  }
+}

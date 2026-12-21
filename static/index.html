@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robust X-IDS — SOC Console</title>
+  <style>
+    :root {
+      --bg: #0b1019;
+      --bg-panel: #111827;
+      --bg-panel-2: #0f1623;
+      --border: #1f2a3d;
+      --text: #e5ecf6;
+      --muted: #8b9bb4;
+      --teal: #2dd4bf;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #f87171;
+      --green: #34d399;
+      --violet: #a78bfa;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      display: flex;
+      min-height: 100vh;
+      font-size: 14px;
+    }
+    .sidebar {
+      width: 224px;
+      flex-shrink: 0;
+      background: #090e16;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 12px;
+      gap: 6px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 10px 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: rgba(45, 212, 191, 0.14);
+      border: 1px solid rgba(45, 212, 191, 0.5);
+      color: var(--teal);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.2px; }
+    .brand span { font-size: 11px; color: var(--muted); }
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(56, 189, 248, 0.08); color: var(--text); }
+    .nav-btn.active {
+      background: rgba(45, 212, 191, 0.11);
+      border-color: rgba(45, 212, 191, 0.35);
+      color: var(--teal);
+    }
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 20px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .topbar h2 { margin: 0; font-size: 20px; letter-spacing: -0.2px; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .pill.ok { color: var(--teal); border-color: rgba(45, 212, 191, 0.4); background: rgba(45, 212, 191, 0.08); }
+    .pill.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.08); }
+    .pill.err { color: var(--red); border-color: rgba(248, 113, 113, 0.4); background: rgba(248, 113, 113, 0.08); }
+    .tab-pane { display: none; flex-direction: column; gap: 16px; }
+    .tab-pane.active { display: flex; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
+    .kpi-val { font-size: 28px; font-weight: 700; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+    .grid-2-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .card-title { font-size: 13.5px; font-weight: 600; margin: 0; }
+    .card-meta { font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+    .graph-box {
+      width: 100%;
+      height: 270px;
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+    .graph-box.tall { height: 420px; }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+    .dot { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+    .meter-group { margin-bottom: 16px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; font-family: var(--mono); }
+    .meter-track {
+      position: relative;
+      height: 12px;
+      border-radius: 999px;
+      background: #1a2436;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .meter-marker {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2.5px;
+      background: #ffffff;
+      box-shadow: 0 0 6px rgba(255,255,255,0.7);
+    }
+    .meter-foot { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .alert-banner {
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border: 1px solid var(--border);
+      background: var(--bg-panel-2);
+    }
+    .alert-banner.tampered {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.09);
+      color: #fde68a;
+    }
+    .alert-banner.verified {
+      border-color: rgba(45, 212, 191, 0.4);
+      background: rgba(45, 212, 191, 0.08);
+      color: #99f6e4;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    td { padding: 9px 8px; border-bottom: 1px solid rgba(31, 42, 61, 0.65); font-family: var(--mono); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: rgba(56, 189, 248, 0.07); }
+    tr.selected-row { background: rgba(45, 212, 191, 0.10); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--sans);
+    }
+    .badge.tamper { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge.verified { background: rgba(45, 212, 191, 0.16); color: #2dd4bf; border: 1px solid rgba(45, 212, 191, 0.35); }
+    .badge.escalated { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+    .attr-row { margin-bottom: 10px; }
+    .attr-label { display: flex; justify-content: space-between; font-size: 12px; font-family: var(--mono); margin-bottom: 3px; }
+    .bar-track { height: 7px; background: #1a2436; border-radius: 999px; overflow: hidden; margin-bottom: 3px; }
+    .bar-raw { height: 100%; background: var(--amber); border-radius: 999px; }
+    .bar-san { height: 100%; background: var(--teal); border-radius: 999px; }
+    .sig-box {
+      margin: 12px 0;
+      padding: 8px 10px;
+      border-radius: 7px;
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #172133;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #1f2d45; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.primary { background: rgba(45, 212, 191, 0.18); border-color: rgba(45, 212, 191, 0.5); color: #5eead4; }
+    .btn.warn { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stage {
+      border-radius: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--teal);
+      background: #0c1320;
+    }
+    .stage.s-blue { border-top-color: var(--blue); }
+    .stage.s-violet { border-top-color: var(--violet); }
+    .stage.s-amber { border-top-color: var(--amber); }
+    .stage-num { font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+    .stage-name { font-size: 12px; font-weight: 600; margin-top: 2px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    select, input[type="number"], input[type="range"] {
+      background: #0a0f18;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #172235;
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      display: none;
+      max-width: 420px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      z-index: 99;
+    }
+    .muted { color: var(--muted); }
+    .scroll-x { overflow-x: auto; }
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-2-even { grid-template-columns: 1fr; }
+      .pipeline { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">X</div>
+      <div>
+        <h1>Robust X-IDS</h1>
+        <span>SOC console</span>
+      </div>
+    </div>
+    <button class="nav-btn active" data-tab="overview">Overview</button>
+    <button class="nav-btn" data-tab="alerts">Live Alerts</button>
+    <button class="nav-btn" data-tab="integrity">Explanation Integrity</button>
+    <button class="nav-btn" data-tab="explorer">Graph Explorer</button>
+    <button class="nav-btn" data-tab="simulator">Attack Simulator</button>
+    <button class="nav-btn" data-tab="audit">Audit Log</button>
+    <button class="nav-btn" data-tab="thresholds">Thresholds</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h2>Explainable Intrusion Detection</h2>
+        <p>Adversarially robust · verified SHAP / LIME attributions · Tier-1/2 triage</p>
+      </div>
+      <div class="pills">
+        <span class="pill ok" id="pill-model">GCN model online</span>
+        <span class="pill ok" id="pill-san">Sanitization active</span>
+        <span class="pill" id="pill-ws">WS connecting...</span>
+      </div>
+    </header>
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-pane active">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Flows Ingested</div>
+          <div class="kpi-val" id="kpi-flows" style="color: var(--text);">0</div>
+          <div class="kpi-sub">UNSW-NB15 test split + replays</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Anomalies Flagged</div>
+          <div class="kpi-val" id="kpi-anomalies" style="color: var(--blue);">0</div>
+          <div class="kpi-sub" id="kpi-tau">GCN edge classification</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Tamper Alerts</div>
+          <div class="kpi-val" id="kpi-tamper" style="color: var(--amber);">0</div>
+          <div class="kpi-sub">D_M &gt; δ_san or Jaccard &lt; θ_J</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Verified Explanations</div>
+          <div class="kpi-val" id="kpi-verified" style="color: var(--teal);">0</div>
+          <div class="kpi-sub">SHA-256 signed records</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Host-flow graph snapshot</h3>
+            <span class="card-meta" id="ov-graph-meta">Window Δt · GCN</span>
+          </div>
+          <svg id="ov-graph" class="graph-box" viewBox="0 0 640 270"></svg>
+          <div class="legend">
+            <span><i class="dot" style="background:#4b5e7a;"></i>Benign flow</span>
+            <span><i class="dot" style="background:#38bdf8;"></i>Anomaly (verified)</span>
+            <span><i class="dot" style="background:#f87171;"></i>Attack flow</span>
+            <span><i class="dot" style="background:#f59e0b; border-top: 2px dashed #f59e0b; height:0;"></i>Tamper flagged</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Sanitization monitor</h3>
+            <span class="card-meta" id="mon-explainer">Top-k drift vs baseline</span>
+          </div>
+          <div class="meter-group">
+            <div class="meter-head">
+              <span>Mahalanobis distance D_M</span>
+              <span id="mon-dm-text">—</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="mon-dm-fill" style="width:0%; background: var(--teal);"></div>
+              <div class="meter-marker" id="mon-dm-mark" style="left:50%;"></div>
+            </div>
+            <div class="meter-foot">White marker = drift threshold δ_san</div>
+          </div>
+          <div class="meter-group">
+            <div class="meter-head">
+              <span>Jaccard top-k similarity</span>
+              <span id="mon-j-text">—</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="mon-j-fill" style="width:0%; background: var(--blue);"></div>
+              <div class="meter-marker" id="mon-j-mark" style="left:50%;"></div>
+            </div>
+            <div class="meter-foot">White marker = similarity threshold θ_J</div>
+          </div>
+          <div id="mon-banner" class="alert-banner">Select or simulate an alert to inspect explanation drift.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Live alert queue</h3>
+            <span class="card-meta" id="queue-count">0 records</span>
+          </div>
+          <div class="scroll-x">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alert</th>
+                  <th>Window:Edge</th>
+                  <th>Class</th>
+                  <th>Exp</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="ov-queue-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title" id="attr-title">Attribution φ</h3>
+            <span class="card-meta"><span style="color:var(--amber);">■ Raw</span> &nbsp;<span style="color:var(--teal);">■ Sanitized</span></span>
+          </div>
+          <div id="attr-bars"></div>
+          <div class="sig-box" id="attr-sig">No SHA-256 signature selected</div>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-export">Export signed report</button>
+            <button class="btn" id="btn-verify">Verify SHA-256</button>
+            <button class="btn warn" id="btn-escalate">Escalate to Tier-2</button>
+          </div>
+          <div id="verify-status" class="muted" style="margin-top:8px; font-family:var(--mono); font-size:11.5px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Pipeline status</h3>
+          <span class="card-meta">UNSW-NB15 · PyG · SHAP / LIME · FastAPI · SQLite Audit</span>
+        </div>
+        <div class="pipeline">
+          <div class="stage"><div class="stage-num">1.0</div><div class="stage-name">Ingest &amp; normalize</div></div>
+          <div class="stage"><div class="stage-num">2.0</div><div class="stage-name">Graph synthesis</div></div>
+          <div class="stage s-blue"><div class="stage-num">3.0</div><div class="stage-name">GNN detection</div></div>
+          <div class="stage s-violet"><div class="stage-num">4.0</div><div class="stage-name">SHAP / LIME</div></div>
+          <div class="stage s-amber"><div class="stage-num">5.0</div><div class="stage-name">Sanitization &amp; mask</div></div>
+          <div class="stage"><div class="stage-num">6.0</div><div class="stage-name">Dashboard &amp; audit</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE ALERTS TAB -->
+    <section id="tab-alerts" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">All Persisted Alerts</h3>
+          <div class="btn-row">
+            <button class="btn" onclick="setAlertFilter('all')">All</button>
+            <button class="btn" onclick="setAlertFilter('tamper')">Tamper flagged</button>
+            <button class="btn" onclick="setAlertFilter('verified')">Verified</button>
+            <button class="btn" onclick="setAlertFilter('escalated')">Escalated</button>
+          </div>
+        </div>
+        <div class="scroll-x">
+          <table>
+            <thead>
+              <tr>
+                <th>Alert</th><th>Timestamp (UTC)</th><th>Window:Edge</th><th>Class</th><th>Exp</th><th>Prob</th><th>D_M</th><th>Jaccard</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="full-alerts-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPLANATION INTEGRITY TAB -->
+    <section id="tab-integrity" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">GNN Classifier Benchmarks (Test Split)</h3>
+          <span class="card-meta">models/gnn_results.json</span>
+        </div>
+        <div class="scroll-x" id="bench-gnn-box"><span class="muted">Loading…</span></div>
+      </div>
+      <div class="grid-2-even">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">White-Box Defense Evaluation</h3>
+            <span class="card-meta" id="bench-white-meta">reports/gcn_white_defense_results.json</span>
+          </div>
+          <div id="bench-white-box"><span class="muted">Loading…</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">Black-Box Defense Evaluation</h3>
+            <span class="card-meta" id="bench-black-meta">reports/gcn_black_defense_results.json</span>
+          </div>
+          <div id="bench-black-box"><span class="muted">Loading…</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRAPH EXPLORER TAB -->
+    <section id="tab-explorer" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Test Snapshot Explorer (10s windows)</h3>
+          <div class="btn-row" style="align-items:center;">
+            <select id="exp-window-select"></select>
+            <button class="btn primary" id="btn-load-window">Load Snapshot</button>
+          </div>
+        </div>
+        <p class="card-meta" id="exp-window-meta" style="margin:0 0 10px;">Select a window to inspect directed host flows.</p>
+        <svg id="exp-graph" class="graph-box tall" viewBox="0 0 900 420"></svg>
+        <div class="legend">
+          <span><i class="dot" style="background:#4b5e7a;"></i>Benign flow</span>
+          <span><i class="dot" style="background:#f87171;"></i>Attack flow (ground truth)</span>
+          <span><i class="dot" style="background:#38bdf8;"></i>Alerted (verified)</span>
+          <span><i class="dot" style="background:#f59e0b; border-top: 2px dashed #f59e0b; height:0;"></i>Alerted (tamper flagged)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ATTACK SIMULATOR TAB -->
+    <section id="tab-simulator" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Live Adversarial &amp; Replay Simulator</h3>
+          <span class="card-meta">Runs real GCN + SHAP/LIME + SanitizationFilter + SHA-256 signing</span>
+        </div>
+        <div class="form-grid">
+          <label class="field">Explainer
+            <select id="sim-explainer">
+              <option value="SHAP">SHAP (KernelSHAP)</option>
+              <option value="LIME">LIME (Tabular)</option>
+            </select>
+          </label>
+          <label class="field">Traffic Mode
+            <select id="sim-mode">
+              <option value="white">White-box attack (Input×Grad PGD)</option>
+              <option value="clean">Clean test attack (baseline)</option>
+              <option value="black">Black-box attack (query-only)</option>
+            </select>
+          </label>
+          <label class="field">Perturbation budget ε: <span id="sim-eps-val" style="color:var(--teal);">2.0</span>
+            <input type="range" id="sim-eps" min="0.5" max="3.0" step="0.1" value="2.0" />
+          </label>
+          <label class="field">Sample Index (blank = auto-cycle)
+            <input type="number" id="sim-idx" min="0" placeholder="auto" />
+          </label>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn primary" id="btn-run-sim">Run Live Simulation</button>
+          <button class="btn" id="btn-run-burst">Run Demo Pair (Clean + White-box)</button>
+        </div>
+        <p id="sim-status" class="card-meta" style="margin-top:12px;">Idle.</p>
+      </div>
+    </section>
+
+    <!-- AUDIT LOG TAB -->
+    <section id="tab-audit" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <h3 class="card-title">Append-Only Cryptographic Audit Ledger (SQLite)</h3>
+          <button class="btn primary" id="btn-verify-all">Verify All Signatures</button>
+        </div>
+        <div class="scroll-x">
+          <table>
+            <thead>
+              <tr>
+                <th>Alert ID</th><th>Source</th><th>Class</th><th>Explainer</th><th>Status</th><th>SHA-256 Digest</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- THRESHOLDS TAB -->
+    <section id="tab-thresholds" class="tab-pane">
+      <div class="grid-2-even">
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">SHAP Sanitization Bounds</h3>
+            <span class="card-meta" id="th-shap-topk">top-k</span>
+          </div>
+          <label class="field" style="margin-bottom:10px;">Drift threshold δ_san (Mahalanobis)
+            <input type="number" step="0.1" id="th-shap-dm" />
+          </label>
+          <label class="field" style="margin-bottom:10px;">Min Jaccard top-k θ_J
+            <input type="number" step="0.01" min="0" max="1" id="th-shap-j" />
+          </label>
+          <label class="field" style="flex-direction:row; align-items:center; gap:8px; margin-bottom:14px;">
+            <input type="checkbox" id="th-shap-mask" /> Defensive gradient masking (Gaussian smoothing)
+          </label>
+          <button class="btn primary" onclick="saveThreshold('SHAP')">Apply SHAP Thresholds</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 class="card-title">LIME Sanitization Bounds</h3>
+            <span class="card-meta" id="th-lime-topk">top-k</span>
+          </div>
+          <label class="field" style="margin-bottom:10px;">Drift threshold δ_san (Mahalanobis)
+            <input type="number" step="0.1" id="th-lime-dm" />
+          </label>
+          <label class="field" style="margin-bottom:10px;">Min Jaccard top-k θ_J
+            <input type="number" step="0.01" min="0" max="1" id="th-lime-j" />
+          </label>
+          <label class="field" style="flex-direction:row; align-items:center; gap:8px; margin-bottom:14px;">
+            <input type="checkbox" id="th-lime-mask" /> Defensive gradient masking (Gaussian smoothing)
+          </label>
+          <button class="btn primary" onclick="saveThreshold('LIME')">Apply LIME Thresholds</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const S = {
+      alerts: [],
+      selected: null,
+      selectedId: null,
+      filter: 'all',
+      stats: null,
+      windowsLoaded: false,
+      benchLoaded: false,
+    };
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
+      { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
+    ));
+
+    function toast(msg, warn = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = warn ? 'rgba(245,158,11,0.6)' : 'rgba(45,212,191,0.5)';
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 3800);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+      if (name === 'integrity' && !S.benchLoaded) loadBenchmarks();
+      if (name === 'explorer' && !S.windowsLoaded) loadWindows();
+      if (name === 'thresholds') loadThresholds();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function renderStats(stats) {
+      if (!stats) return;
+      S.stats = stats;
+      document.getElementById('kpi-flows').textContent = stats.flows_ingested.toLocaleString();
+      document.getElementById('kpi-anomalies').textContent = stats.anomalies_flagged.toLocaleString();
+      document.getElementById('kpi-tamper').textContent = stats.tamper_alerts.toLocaleString();
+      document.getElementById('kpi-verified').textContent = stats.verified_explanations.toLocaleString();
+      document.getElementById('kpi-tau').textContent = `${stats.model_type} · cutoff τ = ${stats.model_threshold}`;
+      document.getElementById('pill-model').textContent = `${stats.model_type} model online`;
+    }
+
+    function statusBadge(isTampered, escalated = false) {
+      const b = isTampered
+        ? '<span class="badge tamper">Tamper flagged</span>'
+        : '<span class="badge verified">Verified</span>';
+      return escalated ? `${b} <span class="badge escalated">Tier-2</span>` : b;
+    }
+
+    function renderQueues() {
+      const ovBody = document.getElementById('ov-queue-body');
+      document.getElementById('queue-count').textContent = `${S.alerts.length} records`;
+      ovBody.innerHTML = S.alerts.slice(0, 8).map(r => `
+        <tr class="clickable ${r.alert_id === S.selectedId ? 'selected-row' : ''}" onclick="selectAlert('${esc(r.alert_id)}')">
+          <td>${esc(r.alert_id)}</td>
+          <td>w${esc(r.window_id)}:e${esc(r.edge_idx)}</td>
+          <td>${esc(r.attack_class)}</td>
+          <td>${esc(r.explainer)}</td>
+          <td>${Number(r.anomaly_prob).toFixed(2)}</td>
+          <td>${statusBadge(!!r.is_tampered, !!r.escalated)}</td>
+        </tr>`).join('') || '<tr><td colspan="6" class="muted">No alerts yet.</td></tr>';
+
+      const filtered = S.alerts.filter(r => {
+        if (S.filter === 'tamper') return !!r.is_tampered;
+        if (S.filter === 'verified') return !r.is_tampered;
+        if (S.filter === 'escalated') return !!r.escalated;
+        return true;
+      });
+      document.getElementById('full-alerts-body').innerHTML = filtered.map(r => `
+        <tr class="clickable" onclick="selectAlert('${esc(r.alert_id)}', true)">
+          <td>${esc(r.alert_id)}</td>
+          <td>${esc(String(r.created_at).slice(0, 19).replace('T', ' '))}</td>
+          <td>w${esc(r.window_id)}:e${esc(r.edge_idx)}</td>
+          <td>${esc(r.attack_class)}</td>
+          <td>${esc(r.explainer)}</td>
+          <td>${Number(r.anomaly_prob).toFixed(3)}</td>
+          <td>${Number(r.d_m).toFixed(2)} / ${Number(r.delta_san).toFixed(2)}</td>
+          <td>${Number(r.jaccard).toFixed(2)} / ${Number(r.theta_j).toFixed(2)}</td>
+          <td>${statusBadge(!!r.is_tampered, !!r.escalated)}</td>
+        </tr>`).join('') || '<tr><td colspan="9" class="muted">No matching alerts.</td></tr>';
+
+      document.getElementById('audit-body').innerHTML = S.alerts.map(r => `
+        <tr>
+          <td>${esc(r.alert_id)}</td>
+          <td>${esc(r.source)}</td>
+          <td>${esc(r.attack_class)}</td>
+          <td>${esc(r.explainer)}</td>
+          <td>${statusBadge(!!r.is_tampered, !!r.escalated)}</td>
+          <td title="${esc(r.sha256_signature)}">${esc(String(r.sha256_signature).slice(0, 18))}…</td>
+          <td>
+            <div class="btn-row">
+              <button class="btn" style="padding:4px 8px;font-size:11px;" onclick="verifyAlert('${esc(r.alert_id)}', true)">Verify</button>
+              <a class="btn" style="padding:4px 8px;font-size:11px;text-decoration:none;" href="/api/alerts/${encodeURIComponent(r.alert_id)}/export">JSON</a>
+            </div>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="7" class="muted">Ledger empty.</td></tr>';
+    }
+
+    function setAlertFilter(f) {
+      S.filter = f;
+      renderQueues();
+    }
+
+    function renderSelectedInspector(item) {
+      if (!item || !item.record) return;
+      const rec = item.record;
+      const m = rec.metrics;
+      S.selected = item;
+      S.selectedId = rec.alert_id;
+
+      document.getElementById('mon-explainer').textContent = `${rec.explainer} · ${rec.alert_id}`;
+      const maxDm = Math.max(m.delta_san * 1.8, m.d_m * 1.15, 10);
+      const dmPct = Math.min(100, Math.max(2, (m.d_m / maxDm) * 100));
+      const dmMark = Math.min(98, Math.max(2, (m.delta_san / maxDm) * 100));
+      const dmBad = m.d_m > m.delta_san;
+      document.getElementById('mon-dm-text').textContent = `${m.d_m.toFixed(2)} ${dmBad ? '>' : '≤'} δ_san ${m.delta_san.toFixed(2)}`;
+      document.getElementById('mon-dm-fill').style.width = `${dmPct}%`;
+      document.getElementById('mon-dm-fill').style.background = dmBad ? 'var(--amber)' : 'var(--teal)';
+      document.getElementById('mon-dm-mark').style.left = `${dmMark}%`;
+
+      const jPct = Math.min(100, Math.max(0, m.jaccard * 100));
+      const jMark = Math.min(98, Math.max(2, m.theta_j * 100));
+      const jBad = m.jaccard < m.theta_j;
+      document.getElementById('mon-j-text').textContent = `${m.jaccard.toFixed(3)} ${jBad ? '<' : '≥'} θ_J ${m.theta_j.toFixed(3)}`;
+      document.getElementById('mon-j-fill').style.width = `${jPct}%`;
+      document.getElementById('mon-j-fill').style.background = jBad ? 'var(--amber)' : 'var(--blue)';
+      document.getElementById('mon-j-mark').style.left = `${jMark}%`;
+
+      const banner = document.getElementById('mon-banner');
+      if (rec.is_tampered) {
+        banner.className = 'alert-banner tampered';
+        banner.textContent = `Adversarial manipulation alert: Raw φ diverged from baseline (D_M ${m.d_m.toFixed(2)} → ${m.sanitized_d_m.toFixed(2)} sanitized). Reconstructed in ${m.sanitization_latency_ms} ms.`;
+      } else {
+        banner.className = 'alert-banner verified';
+        banner.textContent = `Explanation verified within baseline bounds (${m.sanitization_latency_ms} ms check). Ready for Tier-1 triage.`;
+      }
+
+      document.getElementById('attr-title').textContent = `Attribution φ · ${rec.alert_id} (${rec.attack_class})`;
+      const feats = (rec.top_features || []).slice(0, 6);
+      const maxAbs = Math.max(...feats.flatMap(f => [Math.abs(f.raw), Math.abs(f.sanitized)]), 1e-6);
+      document.getElementById('attr-bars').innerHTML = feats.map(f => {
+        const rw = Math.min(100, (Math.abs(f.raw) / maxAbs) * 100);
+        const sw = Math.min(100, (Math.abs(f.sanitized) / maxAbs) * 100);
+        return `
+          <div class="attr-row">
+            <div class="attr-label">
+              <span>${esc(f.name)}</span>
+              <span class="muted">raw ${f.raw >= 0 ? '+' : ''}${f.raw.toFixed(3)} · san ${f.sanitized >= 0 ? '+' : ''}${f.sanitized.toFixed(3)}</span>
+            </div>
+            <div class="bar-track"><div class="bar-raw" style="width:${rw}%;"></div></div>
+            <div class="bar-track"><div class="bar-san" style="width:${sw}%;"></div></div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('attr-sig').textContent = `sha256: ${rec.sha256_signature} · signed by SanitizationFilter (${rec.explainer})`;
+      document.getElementById('verify-status').textContent = item.escalated ? 'Escalated to Tier-2 responder (SHA-256 remains immutable).' : '';
+      document.getElementById('btn-escalate').disabled = !!item.escalated;
+      renderQueues();
+    }
+
+    function renderGraph(svgId, sub, width, height) {
+      const svg = document.getElementById(svgId);
+      if (!sub || !sub.nodes || !sub.nodes.length) {
+        svg.innerHTML = `<text x="${width/2}" y="${height/2}" fill="#8b9bb4" text-anchor="middle" font-size="13">No graph snapshot available</text>`;
+        return;
+      }
+      const cx = width / 2;
+      const cy = height / 2;
+      const rx = Math.min(width, height) * 0.40;
+      const ry = Math.min(height * 0.38, rx * 0.88);
+      const pos = {};
+      const focused = sub.nodes.filter(n => n.focused);
+      const others = sub.nodes.filter(n => !n.focused);
+
+      if (focused.length === 2) {
+        pos[focused[0].id] = { x: cx - rx * 0.36, y: cy };
+        pos[focused[1].id] = { x: cx + rx * 0.36, y: cy };
+      } else if (focused.length === 1) {
+        pos[focused[0].id] = { x: cx, y: cy };
+      }
+      others.forEach((n, idx) => {
+        const angle = (2 * Math.PI * idx) / Math.max(others.length, 1) - Math.PI / 2;
+        pos[n.id] = { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) };
+      });
+
+      const strokeMap = {
+        benign: '#3f506b',
+        attack: '#f87171',
+        verified: '#38bdf8',
+        tamper: '#f59e0b',
+      };
+
+      let out = `<defs>
+        <marker id="${svgId}-arr" viewBox="0 0 10 10" refX="15" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+        </marker></defs>`;
+
+      sub.edges.forEach((e, i) => {
+        const a = pos[e.source];
+        const b = pos[e.target];
+        if (!a || !b) return;
+        const color = strokeMap[e.kind] || '#3f506b';
+        const dash = e.kind === 'tamper' ? 'stroke-dasharray="6,4"' : '';
+        const sw = e.selected ? 3.2 : (e.kind === 'benign' ? 1.1 : 2.1);
+        const op = e.selected ? 1.0 : (e.kind === 'benign' ? 0.45 : 0.88);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const curve = ((i % 3) - 1) * (e.selected ? 0 : 12);
+        const d = `M ${a.x} ${a.y} Q ${mx} ${my + curve} ${b.x} ${b.y}`;
+        out += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" opacity="${op}" ${dash} marker-end="url(#${svgId}-arr)">
+          <title>Edge #${e.edge_idx}: Host #${e.source} → Host #${e.target} (${e.attack_class}, ${e.kind})</title></path>`;
+      });
+
+      sub.nodes.forEach(n => {
+        const p = pos[n.id];
+        const r = n.focused ? 10 : Math.min(10, 5 + Math.log2(n.degree + 1) * 1.4);
+        const fill = n.focused ? '#113038' : '#162033';
+        const stroke = n.focused ? '#2dd4bf' : '#4b5f80';
+        out += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${n.focused ? 2.4 : 1.2}">
+          <title>${esc(n.label)} (shown degree: ${n.degree})</title></circle>`;
+        if (n.focused || sub.nodes.length <= 16) {
+          out += `<text x="${p.x}" y="${p.y + r + 12}" fill="${n.focused ? '#e5ecf6' : '#8b9bb4'}" font-size="10.5" font-family="monospace" text-anchor="middle">${esc(n.label)}</text>`;
+        }
+      });
+
+      svg.innerHTML = out;
+    }
+
+    async function selectAlert(alertId, jumpOverview = false) {
+      const res = await fetch(`/api/alerts/${encodeURIComponent(alertId)}`);
+      if (!res.ok) return toast('Failed to load alert details', true);
+      const data = await res.json();
+      renderSelectedInspector(data);
+      if (data.subgraph) {
+        document.getElementById('ov-graph-meta').textContent = `Window ${data.subgraph.window_id} · ${data.subgraph.total_flows} flows · ${data.subgraph.total_attacks} attacks`;
+        renderGraph('ov-graph', data.subgraph, 640, 270);
+      }
+      if (jumpOverview) switchTab('overview');
+    }
+
+    async function verifyAlert(alertId, popup = false) {
+      const res = await fetch(`/api/alerts/${encodeURIComponent(alertId)}/verify`);
+      if (!res.ok) return;
+      const v = await res.json();
+      const msg = v.signature_valid
+        ? `VALID SHA-256 (${v.alert_id}) · weights match=${v.weights_match}`
+        : `SIGNATURE MISMATCH (${v.alert_id})!`;
+      if (popup) toast(msg, !v.signature_valid);
+      else {
+        const el = document.getElementById('verify-status');
+        el.style.color = v.signature_valid ? 'var(--teal)' : 'var(--red)';
+        el.textContent = msg;
+      }
+      return v.signature_valid;
+    }
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      if (!S.selectedId) return;
+      window.location.href = `/api/alerts/${encodeURIComponent(S.selectedId)}/export`;
+    });
+
+    document.getElementById('btn-verify').addEventListener('click', () => {
+      if (S.selectedId) verifyAlert(S.selectedId, false);
+    });
+
+    document.getElementById('btn-escalate').addEventListener('click', async () => {
+      if (!S.selectedId) return;
+      const res = await fetch(`/api/alerts/${encodeURIComponent(S.selectedId)}/escalate`, { method: 'POST' });
+      if (res.ok) {
+        const d = await res.json();
+        renderStats(d.stats);
+        selectAlert(S.selectedId);
+        toast(`Escalated ${S.selectedId} to Tier-2 (SHA-256 unchanged).`);
+      }
+    });
+
+    document.getElementById('btn-verify-all').addEventListener('click', async () => {
+      let ok = 0;
+      for (const r of S.alerts) {
+        if (await verifyAlert(r.alert_id, false)) ok++;
+      }
+      toast(`Verified ${ok}/${S.alerts.length} records cleanly against SHA-256 digests.`, ok !== S.alerts.length);
+    });
+
+    async function loadBenchmarks() {
+      const res = await fetch('/api/benchmarks');
+      if (!res.ok) return;
+      const d = await res.json();
+      S.benchLoaded = true;
+
+      if (d.gnn_results) {
+        const rows = Object.entries(d.gnn_results).map(([k, v]) => {
+          const t = v.test;
+          return `<tr>
+            <td>${esc(k.toUpperCase())}</td><td>${t.threshold}</td><td>${(t.accuracy*100).toFixed(2)}%</td>
+            <td>${(t.precision*100).toFixed(2)}%</td><td>${(t.recall*100).toFixed(2)}%</td>
+            <td>${t.macro_f1}</td><td>${t.roc_auc}</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('bench-gnn-box').innerHTML = `<table><thead>
+          <tr><th>Model</th><th>Val τ</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>Macro-F1</th><th>ROC-AUC</th></tr>
+        </thead><tbody>${rows}</tbody></table>`;
+      } else {
+        document.getElementById('bench-gnn-box').innerHTML = '<span class="muted">models/gnn_results.json not found.</span>';
+      }
+
+      const renderDef = (obj, elId, metaId) => {
+        const el = document.getElementById(elId);
+        if (!obj) { el.innerHTML = '<span class="muted">Report JSON not found.</span>'; return; }
+        document.getElementById(metaId).textContent = `target=${obj.target_explainer || 'n/a'} · ε=${obj.epsilon} · n=${obj.n_samples}`;
+        const rows = ['shap', 'lime'].map(k => {
+          const r = obj[k];
+          return `<tr>
+            <td>${esc(r.explainer)}</td>
+            <td>${(r.detection_preserved_rate*100).toFixed(1)}%</td>
+            <td>${(r.clean_tamper_fpr*100).toFixed(1)}%</td>
+            <td>${(r.adv_tamper_tpr*100).toFixed(1)}%</td>
+            <td>${r.clean_mean_dm}→${r.adv_mean_dm}→${r.sanitized_mean_dm}</td>
+            <td>${r.sanitization_mean_latency_ms} ms</td>
+          </tr>`;
+        }).join('');
+        el.innerHTML = `<div class="scroll-x"><table><thead>
+          <tr><th>Exp</th><th>Kept</th><th>FPR</th><th>TPR</th><th>Mean D_M (c→a→s)</th><th>Latency</th></tr>
+        </thead><tbody>${rows}</tbody></table></div>`;
+      };
+      renderDef(d.defense_white, 'bench-white-box', 'bench-white-meta');
+      renderDef(d.defense_black, 'bench-black-box', 'bench-black-meta');
+    }
+
+    async function loadWindows() {
+      const res = await fetch('/api/windows');
+      if (!res.ok) return;
+      const d = await res.json();
+      S.windowsLoaded = true;
+      const sel = document.getElementById('exp-window-select');
+      sel.innerHTML = d.windows.map(w =>
+        `<option value="${w.window_id}">win ${w.window_id} (${w.flows} flows, ${w.attacks} attacks)</option>`
+      ).join('');
+      if (d.windows.length) loadExplorerWindow();
+    }
+
+    async function loadExplorerWindow() {
+      const wid = document.getElementById('exp-window-select').value;
+      const res = await fetch(`/api/graph/${encodeURIComponent(wid)}`);
+      if (!res.ok) return;
+      const sub = await res.json();
+      document.getElementById('exp-window-meta').textContent =
+        `Window ${sub.window_id}: ${sub.total_flows} total flows (${sub.total_attacks} attacks) · showing ${sub.shown_edges} edges across ${sub.nodes.length} hosts.`;
+      renderGraph('exp-graph', sub, 900, 420);
+    }
+    document.getElementById('btn-load-window').addEventListener('click', loadExplorerWindow);
+
+    document.getElementById('sim-eps').addEventListener('input', (e) => {
+      document.getElementById('sim-eps-val').textContent = Number(e.target.value).toFixed(1);
+    });
+
+    async function runOneSim(payload) {
+      const status = document.getElementById('sim-status');
+      status.textContent = `Running ${payload.attack_mode} ${payload.explainer} simulation (ε=${payload.epsilon})…`;
+      const res = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        status.textContent = `Error: ${t}`;
+        toast('Simulation failed.', true);
+        return null;
+      }
+      const d = await res.json();
+      status.textContent = `Signed ${d.alert_id}: ${d.record.status} (D_M=${d.record.metrics.d_m}, J=${d.record.metrics.jaccard}, sha256=${d.record.sha256_signature.slice(0, 14)}…).`;
+      return d;
+    }
+
+    document.getElementById('btn-run-sim').addEventListener('click', async () => {
+      const idxRaw = document.getElementById('sim-idx').value;
+      const payload = {
+        explainer: document.getElementById('sim-explainer').value,
+        attack_mode: document.getElementById('sim-mode').value,
+        epsilon: Number(document.getElementById('sim-eps').value),
+        sample_index: idxRaw === '' ? null : Number(idxRaw),
+      };
+      const btn = document.getElementById('btn-run-sim');
+      btn.disabled = true;
+      const d = await runOneSim(payload);
+      btn.disabled = false;
+      if (d) {
+        renderStats(d.stats);
+        toast(`Generated ${d.alert_id} (${d.record.status})`);
+        switchTab('overview');
+      }
+    });
+
+    document.getElementById('btn-run-burst').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-run-burst');
+      btn.disabled = true;
+      await runOneSim({ explainer: 'SHAP', attack_mode: 'clean', epsilon: 0.5 });
+      await runOneSim({ explainer: 'SHAP', attack_mode: 'white', epsilon: Number(document.getElementById('sim-eps').value) });
+      btn.disabled = false;
+      toast('Completed Clean + White-box pair.');
+      switchTab('overview');
+    });
+
+    async function loadThresholds() {
+      const res = await fetch('/api/thresholds');
+      if (!res.ok) return;
+      const d = await res.json();
+      const s = d.thresholds.SHAP;
+      const l = d.thresholds.LIME;
+      document.getElementById('th-shap-dm').value = s.delta_san;
+      document.getElementById('th-shap-j').value = s.theta_j;
+      document.getElementById('th-shap-mask').checked = s.masking_enabled;
+      document.getElementById('th-shap-topk').textContent = `top-${s.top_k}: ${s.expected_top_k_names.join(', ')}`;
+
+      document.getElementById('th-lime-dm').value = l.delta_san;
+      document.getElementById('th-lime-j').value = l.theta_j;
+      document.getElementById('th-lime-mask').checked = l.masking_enabled;
+      document.getElementById('th-lime-topk').textContent = `top-${l.top_k}: ${l.expected_top_k_names.join(', ')}`;
+    }
+
+    async function saveThreshold(exp) {
+      const p = exp === 'SHAP' ? 'shap' : 'lime';
+      const body = {
+        explainer: exp,
+        delta_san: Number(document.getElementById(`th-${p}-dm`).value),
+        theta_j: Number(document.getElementById(`th-${p}-j`).value),
+        masking_enabled: document.getElementById(`th-${p}-mask`).checked,
+      };
+      const res = await fetch('/api/thresholds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) toast(`Updated ${exp} thresholds (δ_san=${body.delta_san}, θ_J=${body.theta_j}).`);
+      else toast('Failed to update thresholds.', true);
+    }
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      const pill = document.getElementById('pill-ws');
+      ws.onopen = () => {
+        pill.textContent = 'WS live';
+        pill.className = 'pill ok';
+      };
+      ws.onclose = () => {
+        pill.textContent = 'WS reconnecting…';
+        pill.className = 'pill warn';
+        setTimeout(connectWS, 2000);
+      };
+      ws.onmessage = async (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'new_alert') {
+          const al = await fetch('/api/alerts');
+          if (al.ok) {
+            const ad = await al.json();
+            S.alerts = ad.alerts;
+            renderStats(ad.stats);
+          }
+          renderSelectedInspector({ record: msg.record, escalated: false, source: 'live' });
+          if (msg.subgraph) {
+            document.getElementById('ov-graph-meta').textContent = `Window ${msg.subgraph.window_id} · ${msg.subgraph.total_flows} flows · ${msg.subgraph.total_attacks} attacks`;
+            renderGraph('ov-graph', msg.subgraph, 640, 270);
+          }
+        } else if (msg.type === 'alert_escalated') {
+          const al = await fetch('/api/alerts');
+          if (al.ok) {
+            const ad = await al.json();
+            S.alerts = ad.alerts;
+            renderStats(ad.stats);
+            renderQueues();
+          }
+        } else if (msg.type === 'thresholds_updated') {
+          loadThresholds();
+        }
+      };
+    }
+
+    async function boot() {
+      const res = await fetch('/api/overview');
+      if (!res.ok) return toast('Failed to initialize dashboard.', true);
+      const d = await res.json();
+      S.alerts = d.alerts || [];
+      renderStats(d.stats);
+      if (d.selected) renderSelectedInspector(d.selected);
+      else renderQueues();
+      if (d.subgraph) {
+        document.getElementById('ov-graph-meta').textContent = `Window ${d.subgraph.window_id} · ${d.subgraph.total_flows} flows · ${d.subgraph.total_attacks} attacks`;
+        renderGraph('ov-graph', d.subgraph, 640, 270);
+      }
+      connectWS();
+    }
+
+    boot();
+  </script>
+</body>
+</html>
